@@ -4,6 +4,7 @@ import './style.css';
 import { Place, Tools } from './extra.jsx';
 import { SearchBar, price } from './search.jsx';
 import { Admin } from './admin.jsx';
+const API_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api').replace(/\/+$/, '');
 const stored = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 
 const COLORS = ['#3b6fd8', '#0f9d80', '#d9734e', '#7a5bd0'];
@@ -24,7 +25,7 @@ function App() {
 
   async function call(path, method = 'GET', body) {
     try {
-      const r = await fetch('http://localhost:5000/api' + path, { method, body: body && JSON.stringify(body),
+      const r = await fetch(API_URL + path, { method, body: body && JSON.stringify(body),
         headers: { 'Content-Type': 'application/json', ...(user && { Authorization: `Bearer ${user.token}` }) } });
       const d = await r.json();
       if (d.error || d.message) note(d.error || d.message, r.ok);

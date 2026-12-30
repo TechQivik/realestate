@@ -1,1 +1,20 @@
-{"name":"web","type":"module","scripts":{"dev":"vite --port 3000","build":"vite build"},"dependencies":{"react":"^18.3.1","react-dom":"^18.3.1"},"devDependencies":{"vite":"^6.0.0","@vitejs/plugin-react":"^4.3.4"}}
+{
+	"name": "techqivik-realestate-web",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "vite --port 3000",
+		"build": "vite build",
+		"deploy": "wrangler deploy",
+		"preview": "wrangler dev"
+	},
+	"dependencies": {
+		"react": "^18.3.1",
+		"react-dom": "^18.3.1"
+	},
+	"devDependencies": {
+		"@vitejs/plugin-react": "^4.3.4",
+		"vite": "^6.0.0",
+		"wrangler": "^4.177.0"
+	}
+}

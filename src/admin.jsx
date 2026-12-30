@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Place } from './extra.jsx';
 import { price } from './search.jsx';
 import './admin.css';
+const API_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api').replace(/\/+$/, '');
 const load = () => { try { return JSON.parse(localStorage.getItem('admin')); } catch { return null; } };
 const date = d => d ? new Date(d).toLocaleDateString('en-IN') : 'No plan';
 const dateValue = d => { if (!d) return ''; const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
@@ -19,7 +20,7 @@ export function Admin() {
   useEffect(() => { if (me && boss !== superRoute) { setMe(null); try { localStorage.removeItem('admin'); } catch {} } }, [me, boss, superRoute]);
   async function call(path, method = 'GET', body) {
     try {
-      const r = await fetch('http://localhost:5000/api' + path, { method, body: body && JSON.stringify(body), headers: { 'Content-Type': 'application/json', ...(me && { Authorization: `Bearer ${me.token}` }) } });
+      const r = await fetch(API_URL + path, { method, body: body && JSON.stringify(body), headers: { 'Content-Type': 'application/json', ...(me && { Authorization: `Bearer ${me.token}` }) } });
       const d = await r.json();
       if (d.error || d.message) setMsg(d.error || d.message || d.answer);
       if (me && (r.status === 401 || (r.status === 403 && /expired|disabled/.test(d.error)))) keep(null);
