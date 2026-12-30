@@ -1,0 +1,5 @@
+node_modules/
+frontend/dist/
+mobile/www/
+backend/.env
+backend/.secret
