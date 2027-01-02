@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Place } from './extra.jsx';
 import { price } from './search.jsx';
+import { Logo } from './site.jsx';
 import { Leads, Visits } from './leads.jsx';
 import './admin.css';
 const API_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api').replace(/\/+$/, '');
@@ -36,7 +37,7 @@ export function Admin() {
   const submit = fn => e => { e.preventDefault(); fn(Object.fromEntries(new FormData(e.target)), e.target); };
   const act = async (path, method, body) => { if (await call(path, method, body)) refresh(); };
 
-  if (!me || (boss !== superRoute)) return <div className="signin"><aside><a className="logo" href="/"><span className="brandmark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M4 15 16 5l12 10v13H19v-8h-6v8H4z" /></svg></span><span className="brand-copy"><span>TechQivik</span><small>Realestate</small></span></a><p>{superRoute ? 'Manage partner businesses and subscription access.' : 'Manage properties, enquiries and your customer community.'}</p></aside>
+  if (!me || (boss !== superRoute)) return <div className="signin"><aside><Logo href="/" /><p>{superRoute ? 'Manage partner businesses and subscription access.' : 'Manage properties, enquiries and your customer community.'}</p></aside>
     <form onSubmit={submit(async v => { const d = await call('/login', 'POST', { ...v, portal }); if (d) keep(d); })}>
       <p className="eyebrow">TechQivik workspace</p><h2>{superRoute ? 'Superadmin sign in' : 'Admin sign in'}</h2><p className="error">{msg}</p><label>Email<input name="email" type="email" required /></label><label>Password<input name="password" type="password" required /></label>
       <button>Sign in</button><a href="/">← Back to website</a></form></div>;
@@ -48,7 +49,7 @@ export function Admin() {
   const enquiries = rows => <Table head={['Property', 'Email', 'Mobile']}>{rows.map(l => <tr key={l._id}><td>{l.property?.title}</td><td>{l.email}</td><td><a href={`tel:${l.phone}`}>{l.phone}</a></td></tr>)}</Table>;
 
   return <div className="shell">
-    <aside><a className="logo" href="/"><span className="brandmark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M4 15 16 5l12 10v13H19v-8h-6v8H4z" /></svg></span><span className="brand-copy"><span>TechQivik</span><small>Realestate</small></span></a>{pages.map(p => <button key={p} className={p === page ? 'on' : ''} onClick={() => { setPage(p); setMsg(''); setOpenLead(null); }}>{p}{p === 'Enquiries' && <em>{leads.length}</em>}</button>)}
+    <aside><Logo href="/" />{pages.map(p => <button key={p} className={p === page ? 'on' : ''} onClick={() => { setPage(p); setMsg(''); setOpenLead(null); }}>{p}{p === 'Enquiries' && <em>{leads.length}</em>}</button>)}
       <a href="/">View website</a><button onClick={() => keep(null)}>Log out</button></aside>
     <section>
       <header><h1>{page}</h1><span>{boss ? 'Superadmin' : 'Business admin'} · {me.email}{!boss && me.until && ` · Active through ${date(me.until)}`}</span></header>
