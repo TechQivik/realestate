@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-export function Place({ name, required }) {
-  const [text, setText] = useState(''), [hits, setHits] = useState([]);
+export function Place({ name, required, initial = '' }) {
+  const [text, setText] = useState(initial), [hits, setHits] = useState([]);
   const root = useRef(null), timer = useRef(null);
   useEffect(() => {
     const closeOutside = e => { if (!root.current?.contains(e.target)) setHits([]); };

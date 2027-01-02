@@ -116,3 +116,19 @@ textarea{font:inherit;width:100%;padding:11px;border:1px solid #cfd6df;border-ra
 .panorama-canvas{width:min(1200px,94vw);height:min(72vh,720px);border-radius:8px;background:#15251f}
 .panorama-error{color:#ffd2c9}
 @media(max-width:700px){.property-gallery{height:200px}.property-fields{grid-template-columns:1fr}.property-form{gap:17px}.modal.property-modal{padding:25px 17px}.media-overlay>p{bottom:8px;font-size:.85rem}.panorama-overlay{padding:72px 12px 12px}.panorama-canvas{width:96vw;height:68vh}}
+
+.my-listings{min-height:60vh}.my-listings h1{margin:0;font:500 1.9rem/1.2 Georgia,'Times New Roman',serif}
+.my-listings ul{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.my-listings li{display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:18px;align-items:center;padding:14px;background:#fff;border:1px solid var(--line);border-radius:8px}
+.my-listings li>img,.no-photo{width:150px;height:110px;object-fit:cover;border-radius:6px;background:#e8eee9}
+.no-photo{display:grid;place-items:center;color:var(--muted);font-size:.82rem}
+.listing-info h2{margin:7px 0 2px;font:600 1.15rem/1.3 Georgia,'Times New Roman',serif;overflow-wrap:anywhere}.listing-info p{margin:3px 0;overflow-wrap:anywhere}
+.listing-status{display:inline-block;padding:4px 9px;border-radius:4px;background:#e9ecea;color:#45534c;font-size:.76rem;font-weight:700}
+.listing-status.pending{background:#fbeed3;color:#70480a}.listing-status.approved{background:#dcefe3;color:#174a3b}.listing-status.rejected{background:#f8dfda;color:#8a2c20}
+.listing-reason{padding:8px 11px;border-radius:5px;background:#fdf1ee;color:#7a2b20!important}
+.listing-actions{display:grid;gap:8px;justify-items:stretch;text-align:center;min-width:120px;font-size:.88rem}
+.listing-actions .remove{background:#a5392b;border-color:#a5392b}
+.authority{display:flex;align-items:center;gap:10px;font-size:.92rem}.authority input{width:20px;height:20px;flex:none}
+.form-actions{display:flex;gap:10px}.form-actions .submit-property{flex:1}.form-actions .save-draft{border-color:#b9c8be}
+.menu>div a{text-decoration:none}
+@media(max-width:700px){.my-listings li{grid-template-columns:92px minmax(0,1fr);align-items:start;gap:12px}.my-listings li>img,.no-photo{width:92px;height:82px}.listing-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center}.listing-actions button{flex:1}.listing-actions span{width:100%}.form-actions{flex-direction:column-reverse}}

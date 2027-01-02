@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
-import { Place, Tools } from './extra.jsx';
+import { Tools } from './extra.jsx';
 import { SearchBar, price } from './search.jsx';
 import { Admin } from './admin.jsx';
 import { PanoramaModal } from './property-media.jsx';
+import { PropertyForm } from './property-form.jsx';
+import { MyListings } from './my-listings.jsx';
 const API_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api').replace(/\/+$/, '');
 const stored = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 
@@ -40,64 +42,6 @@ function PropertyGallery({ property, index, saved, onSave, onImage, onPanorama }
   </div>;
 }
 
-function PropertyForm({ onSubmit, busy }) {
-  const [photos, setPhotos] = useState([]), [panorama, setPanorama] = useState(null);
-  const [listing, setListing] = useState('Sale');
-  const [photoPreviews, setPhotoPreviews] = useState([]), [panoramaPreview, setPanoramaPreview] = useState('');
-  useEffect(() => {
-    const urls = photos.map(file => URL.createObjectURL(file));
-    setPhotoPreviews(urls);
-    return () => urls.forEach(URL.revokeObjectURL);
-  }, [photos]);
-  useEffect(() => {
-    if (!panorama) { setPanoramaPreview(''); return undefined; }
-    const url = URL.createObjectURL(panorama);
-    setPanoramaPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [panorama]);
-  const submitForm = event => {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    photos.forEach(file => data.append('images', file));
-    if (panorama) data.append('panorama', panorama);
-    onSubmit(data);
-  };
-  return <form className="property-form" onSubmit={submitForm}>
-    <div className="form-heading"><span className="eyebrow">LIST YOUR PROPERTY</span><h2>Show your home at its best</h2><p>Add clear photos and a 360° panorama so buyers can explore before enquiring.</p></div>
-    <div className="property-fields">
-      <label>Property title<input name="title" placeholder="e.g. Sunlit 3 BHK near the park" required /></label>
-      <Place name="area" required />
-      <label>Bedrooms<input name="bhk" type="number" min="0" max="20" placeholder="e.g. 3" /></label>
-      <label>Price ({listing === 'Rent' ? '₹ / month' : '₹ lakh'})<input name="price" type="number" min="1" step="any" placeholder={listing === 'Rent' ? 'e.g. 25000' : 'e.g. 72'} required /></label>
-      <label>Property type<select name="type"><option>Flat</option><option>House/Villa</option><option>Plot</option><option>Commercial</option></select></label>
-      <label>Listing type<select name="listing" value={listing} onChange={event => setListing(event.target.value)}><option>Sale</option><option>Rent</option></select></label>
-    </div>
-    <section className="upload-section">
-      <div><h3>Property photos <span>Up to 8</span></h3><p>JPG, PNG or WebP · maximum 8 MB each</p></div>
-      <label className="upload-drop">
-        <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={photos.length >= 8} onChange={event => {
-          const picked = [...event.target.files];
-          setPhotos(existing => [...existing, ...picked].slice(0, 8));
-          event.target.value = '';
-        }} />
-        <span className="upload-icon">＋</span><strong>Choose photos</strong><small>or browse from your device</small>
-      </label>
-      {photos.length > 0 && <div className="photo-previews">{photos.map((file, i) => <div className="photo-preview" key={`${file.name}-${file.lastModified}-${i}`}>
-        <img src={photoPreviews[i]} alt={`Selected property photo ${i + 1}`} /><button type="button" aria-label={`Remove photo ${i + 1}`} onClick={() => setPhotos(items => items.filter((_, n) => n !== i))}>×</button>
-      </div>)}</div>}
-    </section>
-    <section className="upload-section panorama-upload-section">
-      <div><h3>360° virtual tour <span>Optional</span></h3><p>Upload an equirectangular 360° JPG, PNG or WebP panorama · maximum 8 MB</p></div>
-      <label className="upload-drop panorama-drop">
-        <input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => { setPanorama(event.target.files?.[0] || null); event.target.value = ''; }} />
-        {panoramaPreview ? <img src={panoramaPreview} alt="Selected 360 panorama preview" /> : <><span className="upload-icon">◉</span><strong>{panorama ? panorama.name : 'Choose 360° panorama'}</strong><small>Use a full 360° equirectangular image</small></>}
-      </label>
-      {panorama && <button type="button" className="remove-panorama" onClick={() => setPanorama(null)}>Remove panorama</button>}
-    </section>
-    <button className="submit-property" disabled={busy}>{busy ? 'Uploading photos…' : 'Submit property for approval'}</button>
-  </form>;
-}
-
 function PhotoLightbox({ image, title, onClose }) {
   const [zoom, setZoom] = useState(1);
   useEffect(() => { setZoom(1); }, [image]);
@@ -109,10 +53,10 @@ function PhotoLightbox({ image, title, onClose }) {
   </div>;
 }
 
-function App() {
+function App({ hash }) {
   const [user, setUser] = useState(() => stored('user', null)), [list, setList] = useState([]), [saved, setSaved] = useState(() => stored('saved', [])), [viewed, setViewed] = useState(() => stored('viewed', [])), [menu, setMenu] = useState(false), [only, setOnly] = useState(null);
   const [modal, setModal] = useState(null), [toast, setToast] = useState(null), [rows, setRows] = useState([]);
-  const [posting, setPosting] = useState(false), [lightbox, setLightbox] = useState(null), [panorama, setPanorama] = useState(null);
+  const [posting, setPosting] = useState(false), [listingsVersion, setListingsVersion] = useState(0), [lightbox, setLightbox] = useState(null), [panorama, setPanorama] = useState(null);
   const [sort, setSort] = useState('new');
   const note = (text, ok = true) => { setToast({ text, ok }); setTimeout(() => setToast(null), 3500); };
 
@@ -120,8 +64,9 @@ function App() {
 
   async function call(path, method = 'GET', body) {
     try {
-      const r = await fetch(API_URL + path, { method, body: body && JSON.stringify(body),
-        headers: { 'Content-Type': 'application/json', ...(user && { Authorization: `Bearer ${user.token}` }) } });
+      const form = body instanceof FormData;
+      const r = await fetch(API_URL + path, { method, body: form ? body : body && JSON.stringify(body),
+        headers: { ...(!form && { 'Content-Type': 'application/json' }), ...(user && { Authorization: `Bearer ${user.token}` }) } });
       const d = await r.json();
       if (d.error || d.message) note(d.error || d.message, r.ok);
       if (r.status === 401 && user) setUser(null);
@@ -129,19 +74,17 @@ function App() {
       return r.ok ? d : null;
     } catch { note('Server is not ready yet. Try again shortly.', false); return null; }
   }
-  async function submitProperty(data) {
-    const headers = new Headers();
-    if (user?.token) headers.set('Authorization', ['Bearer', user.token].join(' '));
+  // Saves first and submits second, so if submitting fails the work is kept as a draft.
+  async function saveListing(listing, data, andSubmit) {
+    setPosting(true);
     try {
-      const response = await fetch(API_URL + '/properties', { method: 'POST', body: data, headers });
-      const result = await response.json();
-      if (result.error || result.message) note(result.error || result.message, response.ok);
-      if (response.status === 401) setUser(null);
-      return response.ok;
-    } catch {
-      note('Could not reach the server. Check your connection and try again.', false);
-      return false;
-    }
+      const saved = await call(listing ? `/mine/${listing._id}` : '/mine', listing ? 'PATCH' : 'POST', data);
+      if (!saved) return;
+      const done = !andSubmit || await call(`/mine/${saved.listing._id}/submit`, 'POST', { confirmAuthority: true });
+      setListingsVersion(v => v + 1);
+      setModal(done ? null : { type: 'post', listing: saved.listing });
+      if (done) location.hash = 'my-listings';
+    } finally { setPosting(false); }
   }
   const allowed = async () => {
     if (!user) return true;
@@ -159,15 +102,17 @@ function App() {
     .sort((a, b) => sort === 'low' ? a.price - b.price : sort === 'high' ? b.price - a.price : 0);
   const input = (name, label, type = 'text', extra = {}) => <label>{label}<input name={name} type={type} required {...extra} /></label>;
 
+  const managing = hash === '#my-listings';
   return <>
     <header><a className="logo" href="#top"><span className="brandmark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M4 15 16 5l12 10v13H19v-8h-6v8H4z" /></svg></span><span className="brand-copy"><span>TechQivik</span><small>Realestate</small></span></a><nav>
-      <div className="menu"><button className="link" aria-expanded={menu} onClick={() => setMenu(!menu)}>My activity ▾</button>{menu && <div onClick={() => setMenu(false)}>{user && <small>{user.email}</small>}
-        <button onClick={() => user ? open('leads', '/enquiries') : open('login')}>Contacted properties</button><button onClick={() => setOnly('saved')}>Shortlisted ({saved.length})</button><button onClick={() => setOnly('viewed')}>Viewed ({viewed.length})</button><button onClick={() => search()}>All properties</button><a href="/admin">Business admin</a><a href="/superadmin">Superadmin</a></div>}</div>
+      <div className="menu"><button className="link" aria-expanded={menu} onClick={() => setMenu(!menu)}>My activity ▾</button>{menu && <div onClick={() => { setMenu(false); if (managing) location.hash = 'top'; }}>{user && <small>{user.email}</small>}
+        <a href="#my-listings">My listings</a>        <button onClick={() => user ? open('leads', '/enquiries') : open('login')}>Contacted properties</button><button onClick={() => setOnly('saved')}>Shortlisted ({saved.length})</button><button onClick={() => setOnly('viewed')}>Viewed ({viewed.length})</button><button onClick={() => search()}>All properties</button><a href="/admin">Business admin</a><a href="/superadmin">Superadmin</a></div>}</div>
+      {user && <a className="link portal-link" href="#my-listings">My listings</a>}
       <a className="link portal-link" href="/admin">Business admin</a>
       <button className="link" onClick={() => user ? (setUser(null), note('Logged out')) : open('login')}>{user ? 'Log out' : 'Log in'}</button>
       <button className="accent" onClick={async () => { if (!user) open('login'); else if (await allowed()) setModal({ type: 'post' }); }}>Post property</button>
     </nav></header>
-    <section className="hero" id="top">
+    {managing ? <MyListings key={user?.email} user={user} call={call} version={listingsVersion} onLogin={() => open('login')} onPost={() => setModal({ type: 'post' })} onEdit={listing => setModal({ type: 'post', listing })} /> : <><section className="hero" id="top">
       <h1>Find a home you’ll love in Tamil Nadu</h1><p>Search approved listings and send your enquiry directly.</p>
       <SearchBar onSearch={search} />
     </section>
@@ -184,7 +129,7 @@ function App() {
             <button onClick={async () => { if (!user) { note('Log in to send an enquiry', false); setModal({ type: 'login' }); } else if (await allowed()) setModal({ type: 'enquire', p }); }}>Enquire now</button></div></div>
       </article>)}</div>
       <p className="muted">*Estimate: 80% loan, 8.5% interest, 20 years.</p>
-    </main>
+    </main></>}
     <footer>TechQivik Realestate · Homes across Tamil Nadu</footer>
     {modal && <div className="overlay" onClick={e => e.target === e.currentTarget && setModal(null)}><div className={`modal ${modal.type === 'post' ? 'property-modal' : ''}`} role="dialog" aria-modal="true">
       <button className="close" aria-label="Close" onClick={() => setModal(null)}>✕</button>
@@ -192,11 +137,7 @@ function App() {
         <h2>Welcome</h2>{input('email', 'Email', 'email')}{input('password', 'Password', 'password', { minLength: 8 })}<button name="mode" value="login">Log in</button><button name="mode" value="register" className="ghost">Create account</button></form>}
       {modal.type === 'enquire' && <form onSubmit={submit(async v => { if (await call('/enquiries', 'POST', { property: modal.p._id, phone: v.phone })) setModal(null); })}>
         <h2>Enquire about {modal.p.title}</h2>{input('phone', '10-digit mobile number', 'tel', { pattern: '[0-9]{10}', maxLength: 10, title: 'Enter exactly 10 digits' })}<button>Send enquiry</button></form>}
-      {modal.type === 'post' && <PropertyForm busy={posting} onSubmit={async data => {
-        setPosting(true);
-        try { if (await submitProperty(data)) { setModal(null); note('Property submitted'); } }
-        finally { setPosting(false); }
-      }} />}
+      {modal.type === 'post' && <PropertyForm key={modal.listing ? modal.listing._id + modal.listing.updatedAt : 'new'} listing={modal.listing} busy={posting} onSave={(data, andSubmit) => saveListing(modal.listing, data, andSubmit)} />}
       {modal.type === 'leads' && <><h2>Enquiries</h2>{!rows.length && <p>No enquiries yet.</p>}{rows.map(l => <p key={l._id}><b>{l.property?.title}</b><br />{l.email} · {l.phone} · {new Date(parseInt(l._id.slice(0, 8), 16) * 1000).toLocaleDateString('en-IN')}</p>)}</>}
       {modal.type === 'pending' && <><h2>Pending approvals</h2>{!rows.length && <p>Nothing to review.</p>}{rows.map(p => <div className="bar" key={p._id}><span>{p.title}, {p.area}, {money(p.price)}</span>
         {[true, false].map(a => <button key={String(a)} className={a ? '' : 'ghost'} onClick={async () => { if (await call('/properties/' + p._id, 'PATCH', { approve: a })) { setRows(r => r.filter(x => x._id !== p._id)); search(); } }}>{a ? 'Approve' : 'Reject'}</button>)}</div>)}</>}
@@ -209,6 +150,6 @@ function App() {
 function Root() {
   const [hash, setHash] = useState(location.hash);
   useEffect(() => { const f = () => setHash(location.hash); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []);
-  return ['/admin', '/superadmin'].includes(location.pathname.replace(/\/$/, '')) || hash === '#admin' ? <Admin /> : <App />;
+  return ['/admin', '/superadmin'].includes(location.pathname.replace(/\/$/, '')) || hash === '#admin' ? <Admin /> : <App hash={hash} />;
 }
 createRoot(document.getElementById('root')).render(<Root />);
