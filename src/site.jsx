@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Building2, Calculator, ChevronDown, ExternalLink, FileText, Heart, History, KeyRound, LayoutList, LogIn, LogOut, Mail, Menu, PenLine, PiggyBank, Rotate3d, Search, ShieldCheck, Sparkles, TrendingUp, User, Wallet, X } from 'lucide-react';
-import logo from './assets/logo.png';
+import { Building2, Calculator, ChevronDown, ExternalLink, FileText, Heart, History, KeyRound, LayoutList, LogIn, LogOut, Mail, MapPin, Menu, PenLine, PiggyBank, Rotate3d, Search, ShieldCheck, Sparkles, TrendingUp, User, Wallet, X } from 'lucide-react';
+import { Panorama } from './property-media.jsx';
+import { nameOf, shortArea } from './property.jsx';
+import logo from './assets/logo.webp';
 
-export const Logo = ({ href = '#top', onClick }) => <a className="logo" href={href} onClick={onClick}><img src={logo} width="310" height="89" alt="TechQivik Real Estate" /></a>;
+export const Logo = ({ href = '#top', onClick }) => <a className="logo" href={href} onClick={onClick}><img src={logo} width="560" height="147" alt="Real Estate" /></a>;
 
 // A button with a panel that closes on an outside click, on Escape, and after a choice.
 function Dropdown({ label, name, className = '', children }) {
@@ -25,12 +27,12 @@ const SERVICES = [
   ['RERA check', 'RERA check', ShieldCheck], ['Rental ROI', 'Rental yield', Calculator], ['Document helper', 'Document helper', FileText], ['Listing writer', 'Listing writer', PenLine], ['Rent manager', 'Rent manager', KeyRound]
 ];
 
-export function SiteHeader({ user, saved, viewed, onBrowse, onTool, onSearch, onShow, onLeads, onLogin, onLogout, onPost }) {
+export function SiteHeader({ user, saved, viewed, onBrowse, onTool, onSearch, onShow, onLeads, onLogin, onLogout, onPost, onHome }) {
   const [open, setOpen] = useState(false);
   const then = fn => () => { setOpen(false); fn(); };
   return <header className="site-header">
     <button className="icon-button nav-toggle" type="button" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X /> : <Menu />}</button>
-    <Logo onClick={() => setOpen(false)} />
+    <Logo onClick={then(onHome)} />
     <nav className={open ? 'open' : ''} aria-label="Main">
       <button className="link" onClick={then(() => onBrowse('Buy'))}>Buy</button>
       <button className="link" onClick={then(() => onBrowse('Rent'))}>Rent</button>
@@ -75,12 +77,28 @@ export const SellBanner = ({ onPost }) => <section className="sell-banner">
   <button type="button" onClick={onPost}>List your property</button>
 </section>;
 
-export const SiteFooter = ({ onBrowse, onTool, onPost }) => <footer className="site-footer">
+export const SiteFooter = ({ onHome, onBrowse, onTool, onPost }) => <footer className="site-footer">
   <div className="footer-columns">
-    <div className="footer-brand"><Logo /><p>Homes, plots and commercial property across Tamil Nadu.</p></div>
+    <div className="footer-brand"><Logo onClick={onHome} /><p>Homes, plots and commercial property across Tamil Nadu.</p></div>
     <div><h3>Explore</h3>{[['Buy', 'Homes for sale'], ['Rent', 'Homes for rent'], ['Plot', 'Plots'], ['Commercial', 'Commercial']].map(([tab, label]) => <button key={tab} type="button" onClick={() => onBrowse(tab)}>{label}</button>)}</div>
     <div><h3>Services</h3>{SERVICES.slice(0, 5).map(([tool, label]) => <button key={tool} type="button" onClick={() => onTool(tool)}>{label}</button>)}</div>
     <div><h3>Owners</h3><button type="button" onClick={onPost}>List a property</button><a href="#my-listings">My listings</a><a href="/admin">Business admin</a><a href="https://rera.tn.gov.in/" target="_blank" rel="noreferrer">TNRERA website <ExternalLink size={14} /></a></div>
   </div>
   <p className="footer-note">TechQivik Real Estate</p>
 </footer>;
+
+// Shows one home's real 360° photo, turning slowly, so visitors can try it without searching.
+export const TourBanner = ({ property, onOpen, onTours }) => <section className="tour-banner">
+  <div className="tour-copy"><span className="eyebrow"><Rotate3d size={18} />360° virtual tour</span><h2>Step inside before you visit</h2>
+    <p>This is {nameOf(property)} in {shortArea(property.area)}. Drag the picture to look around the room.</p>
+    <div><button type="button" onClick={onOpen}>Open full screen</button><a href={`#property/${property._id}`}>View this home</a></div>
+    <button className="tour-more" type="button" onClick={onTours}>See every home with a 360° tour</button></div>
+  <Panorama image={property.panorama} title={nameOf(property)} rotate wheel={false} />
+</section>;
+
+const CITIES = ['Chennai', 'Coimbatore', 'Madurai', 'Tiruchirappalli', 'Salem', 'Tirunelveli', 'Erode', 'Vellore', 'Thoothukudi', 'Thanjavur', 'Dindigul', 'Hosur'];
+export function CityLinks({ properties, onCity }) {
+  const cities = CITIES.map(name => [name, properties.filter(p => p.area.toLowerCase().includes(name.toLowerCase())).length]).filter(([, count]) => count).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  if (cities.length < 2) return null;
+  return <section className="cities"><h2>Explore by city</h2><div>{cities.map(([name, count]) => <button key={name} type="button" onClick={() => onCity(name)}><span className="tile-icon blue"><MapPin size={22} /></span><span><strong>{name}</strong><small>{count} {count === 1 ? 'property' : 'properties'}</small></span></button>)}</div></section>;
+}

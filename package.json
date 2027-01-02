@@ -10,6 +10,7 @@
 	},
 	"dependencies": {
 		"@fontsource-variable/plus-jakarta-sans": "^6.0.2",
+		"@photo-sphere-viewer/autorotate-plugin": "^5.15.1",
 		"@photo-sphere-viewer/core": "^5.15.1",
 		"lucide-react": "^1.98.0",
 		"react": "^18.3.1",
