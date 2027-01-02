@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Place } from './extra.jsx';
 import { price } from './search.jsx';
+import { Leads, Visits } from './leads.jsx';
 import './admin.css';
 const API_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api').replace(/\/+$/, '');
 const load = () => { try { return JSON.parse(localStorage.getItem('admin')); } catch { return null; } };
@@ -15,8 +16,8 @@ export function Admin() {
   const boss = me?.role === 'superadmin';
   const superRoute = location.pathname.replace(/\/$/, '') === '/superadmin';
   const portal = superRoute ? 'superadmin' : 'admin';
-  const [dates, setDates] = useState({});
-  const keep = v => { setMe(v); setPage('Dashboard'); setMsg(''); try { localStorage.setItem('admin', JSON.stringify(v)); } catch {} };
+  const [dates, setDates] = useState({}), [openLead, setOpenLead] = useState(null);
+  const keep = v => { setMe(v); setPage('Dashboard'); setMsg(''); setOpenLead(null); try { localStorage.setItem('admin', JSON.stringify(v)); } catch {} };
   useEffect(() => { if (me && boss !== superRoute) { setMe(null); try { localStorage.removeItem('admin'); } catch {} } }, [me, boss, superRoute]);
   async function call(path, method = 'GET', body) {
     try {
@@ -42,18 +43,19 @@ export function Admin() {
 
   const { leads, props, pending, users } = data;
   const visibleProperties = [...new Map([...props, ...pending].map(property => [property._id, property])).values()];
-  const pages = ['Dashboard', 'Enquiries', 'Properties', 'Add property', ...(boss ? ['Admins'] : []), 'Subscribers', 'Security'];
+  const pages = ['Dashboard', 'Enquiries', 'Visits', 'Properties', 'Add property', ...(boss ? ['Admins'] : []), 'Subscribers', 'Security'];
   const people = users.filter(u => u.role === (page === 'Admins' ? 'admin' : 'user'));
   const enquiries = rows => <Table head={['Property', 'Email', 'Mobile']}>{rows.map(l => <tr key={l._id}><td>{l.property?.title}</td><td>{l.email}</td><td><a href={`tel:${l.phone}`}>{l.phone}</a></td></tr>)}</Table>;
 
   return <div className="shell">
-    <aside><a className="logo" href="/"><span className="brandmark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M4 15 16 5l12 10v13H19v-8h-6v8H4z" /></svg></span><span className="brand-copy"><span>TechQivik</span><small>Realestate</small></span></a>{pages.map(p => <button key={p} className={p === page ? 'on' : ''} onClick={() => { setPage(p); setMsg(''); }}>{p}{p === 'Enquiries' && <em>{leads.length}</em>}</button>)}
+    <aside><a className="logo" href="/"><span className="brandmark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M4 15 16 5l12 10v13H19v-8h-6v8H4z" /></svg></span><span className="brand-copy"><span>TechQivik</span><small>Realestate</small></span></a>{pages.map(p => <button key={p} className={p === page ? 'on' : ''} onClick={() => { setPage(p); setMsg(''); setOpenLead(null); }}>{p}{p === 'Enquiries' && <em>{leads.length}</em>}</button>)}
       <a href="/">View website</a><button onClick={() => keep(null)}>Log out</button></aside>
     <section>
       <header><h1>{page}</h1><span>{boss ? 'Superadmin' : 'Business admin'} · {me.email}{!boss && me.until && ` · Active through ${date(me.until)}`}</span></header>
       {msg && <p className="note" role="status">{msg}</p>}
       {page === 'Dashboard' && <><div className="stats">{[['Enquiries', leads.length], ['Properties', props.length], ['Pending', pending.length], [boss ? 'Admins' : 'Subscribers', users.filter(u => u.role === (boss ? 'admin' : 'user')).length]].map(([k, v]) => <div key={k}><span>{k}</span><strong>{v}</strong></div>)}</div><h3>Recent enquiries</h3>{enquiries(leads.slice(0, 5))}</>}
-      {page === 'Enquiries' && enquiries(leads)}
+      {page === 'Enquiries' && <Leads call={call} openId={openLead} setOpenId={id => { setOpenLead(id); setMsg(''); }} onChange={refresh} />}
+      {page === 'Visits' && <Visits call={call} openLead={id => { setOpenLead(id); setMsg(''); setPage('Enquiries'); }} />}
       {page === 'Properties' && <>{boss && <><p className="fraud-scope">Checks pending listings for duplicate titles and unusual prices. It does not verify ownership or photos; review flagged listings manually.</p><button onClick={async () => { const d = await call('/fraud'); if (d) setMsg(d.answer); }}>Scan pending listings</button></>}
         {!pending.length && <p>No pending properties need review.</p>}
         <Table head={['Title', 'Locality', 'Price', 'Status', 'Actions']}>{visibleProperties.map(p => <tr key={p._id}><td>{p.title}</td><td>{p.area}</td><td>{price(p)}</td><td><Badge ok={p.status === 'approved'}>{p.status}</Badge></td><td>
