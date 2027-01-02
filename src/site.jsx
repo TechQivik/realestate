@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Building2, Calculator, ChevronDown, ExternalLink, FileText, Heart, History, KeyRound, LayoutList, LogIn, LogOut, Mail, Menu, PenLine, PiggyBank, Rotate3d, Search, ShieldCheck, Sparkles, TrendingUp, User, Wallet, X } from 'lucide-react';
-import logo from './assets/logo.png';
+import logo from './assets/logo.webp';
+import logoTagline from './assets/logo-tagline.webp';
 
-export const Logo = ({ href = '#top', onClick }) => <a className="logo" href={href} onClick={onClick}><img src={logo} width="310" height="89" alt="TechQivik Real Estate" /></a>;
+// The tagline is readable only from about 300 px wide, so small places use the version without it.
+export const Logo = ({ href = '#top', onClick, tagline = false }) => <a className={tagline ? 'logo with-tagline' : 'logo'} href={href} onClick={onClick}><img src={tagline ? logoTagline : logo} width="560" height="147" alt="TechQIVIK Real Estate" /></a>;
 
 // A button with a panel that closes on an outside click, on Escape, and after a choice.
 function Dropdown({ label, name, className = '', children }) {
@@ -77,7 +79,7 @@ export const SellBanner = ({ onPost }) => <section className="sell-banner">
 
 export const SiteFooter = ({ onBrowse, onTool, onPost }) => <footer className="site-footer">
   <div className="footer-columns">
-    <div className="footer-brand"><Logo /><p>Homes, plots and commercial property across Tamil Nadu.</p></div>
+    <div className="footer-brand"><Logo tagline /><p>Homes, plots and commercial property across Tamil Nadu.</p></div>
     <div><h3>Explore</h3>{[['Buy', 'Homes for sale'], ['Rent', 'Homes for rent'], ['Plot', 'Plots'], ['Commercial', 'Commercial']].map(([tab, label]) => <button key={tab} type="button" onClick={() => onBrowse(tab)}>{label}</button>)}</div>
     <div><h3>Services</h3>{SERVICES.slice(0, 5).map(([tool, label]) => <button key={tool} type="button" onClick={() => onTool(tool)}>{label}</button>)}</div>
     <div><h3>Owners</h3><button type="button" onClick={onPost}>List a property</button><a href="#my-listings">My listings</a><a href="/admin">Business admin</a><a href="https://rera.tn.gov.in/" target="_blank" rel="noreferrer">TNRERA website <ExternalLink size={14} /></a></div>
