@@ -17,7 +17,7 @@ export function Admin() {
   const boss = me?.role === 'superadmin';
   const superRoute = location.pathname.replace(/\/$/, '') === '/superadmin';
   const portal = superRoute ? 'superadmin' : 'admin';
-  const [dates, setDates] = useState({}), [openLead, setOpenLead] = useState(null);
+  const [dates, setDates] = useState({}), [openLead, setOpenLead] = useState(null), [samplesBusy, setSamplesBusy] = useState(false);
   const keep = v => { setMe(v); setPage('Dashboard'); setMsg(''); setOpenLead(null); try { localStorage.setItem('admin', JSON.stringify(v)); } catch {} };
   useEffect(() => { if (me && boss !== superRoute) { setMe(null); try { localStorage.removeItem('admin'); } catch {} } }, [me, boss, superRoute]);
   async function call(path, method = 'GET', body) {
@@ -37,6 +37,11 @@ export function Admin() {
   const submit = fn => e => { e.preventDefault(); fn(Object.fromEntries(new FormData(e.target)), e.target); };
   const act = async (path, method, body) => { if (await call(path, method, body)) refresh(); };
 
+  const changeSamples = async (method, working) => {
+    setSamplesBusy(true); setMsg(working);
+    try { await act('/samples', method); } finally { setSamplesBusy(false); }
+  };
+
   if (!me || (boss !== superRoute)) return <div className="signin"><aside><Logo href="/" /><p>{superRoute ? 'Manage partner businesses and subscription access.' : 'Manage properties, enquiries and your customer community.'}</p></aside>
     <form onSubmit={submit(async v => { const d = await call('/login', 'POST', { ...v, portal }); if (d) keep(d); })}>
       <p className="eyebrow">TechQivik workspace</p><h2>{superRoute ? 'Superadmin sign in' : 'Admin sign in'}</h2><p className="error">{msg}</p><label>Email<input name="email" type="email" required /></label><label>Password<input name="password" type="password" required /></label>
@@ -44,6 +49,7 @@ export function Admin() {
 
   const { leads, props, pending, users } = data;
   const visibleProperties = [...new Map([...props, ...pending].map(property => [property._id, property])).values()];
+  const sampleCount = props.filter(property => property.sample).length;
   const pages = ['Dashboard', 'Enquiries', 'Visits', 'Properties', 'Add property', ...(boss ? ['Admins'] : []), 'Subscribers', 'Security'];
   const people = users.filter(u => u.role === (page === 'Admins' ? 'admin' : 'user'));
   const enquiries = rows => <Table head={['Property', 'Email', 'Mobile']}>{rows.map(l => <tr key={l._id}><td>{l.property?.title}</td><td>{l.email}</td><td><a href={`tel:${l.phone}`}>{l.phone}</a></td></tr>)}</Table>;
@@ -57,7 +63,10 @@ export function Admin() {
       {page === 'Dashboard' && <><div className="stats">{[['Enquiries', leads.length], ['Properties', props.length], ['Pending', pending.length], [boss ? 'Admins' : 'Subscribers', users.filter(u => u.role === (boss ? 'admin' : 'user')).length]].map(([k, v]) => <div key={k}><span>{k}</span><strong>{v}</strong></div>)}</div><h3>Recent enquiries</h3>{enquiries(leads.slice(0, 5))}</>}
       {page === 'Enquiries' && <Leads call={call} openId={openLead} setOpenId={id => { setOpenLead(id); setMsg(''); }} onChange={refresh} />}
       {page === 'Visits' && <Visits call={call} openLead={id => { setOpenLead(id); setMsg(''); setPage('Enquiries'); }} />}
-      {page === 'Properties' && <>{boss && <><p className="fraud-scope">Checks pending listings for duplicate titles and unusual prices. It does not verify ownership or photos; review flagged listings manually.</p><button onClick={async () => { const d = await call('/fraud'); if (d) setMsg(d.answer); }}>Scan pending listings</button></>}
+      {page === 'Properties' && <>{boss && <><p className="fraud-scope">Checks pending listings for duplicate titles and unusual prices. It does not verify ownership or photos; review flagged listings manually.</p><button onClick={async () => { const d = await call('/fraud'); if (d) setMsg(d.answer); }}>Scan pending listings</button>
+          <div className="card samples"><div><h3>Sample properties</h3><p>{sampleCount ? `${sampleCount} samples are on the website. Visitors see them marked as samples and cannot enquire about them.` : 'Fill Buy, Rent, Plots and Commercial with made-up properties that have photos and a 360° view. Each one is marked as a sample. Your real listings do not change.'}</p></div>
+            {sampleCount ? <button className="danger" disabled={samplesBusy} onClick={() => changeSamples('DELETE', 'Removing the samples…')}>Remove sample properties</button>
+              : <button disabled={samplesBusy} onClick={() => changeSamples('POST', 'Adding the samples. This takes about a minute…')}>Add sample properties</button>}</div></>}
         {!pending.length && <p>No pending properties need review.</p>}
         <Table head={['Title', 'Locality', 'Price', 'Status', 'Actions']}>{visibleProperties.map(p => <tr key={p._id}><td>{p.title}</td><td>{p.area}</td><td>{price(p)}</td><td><Badge ok={p.status === 'approved'}>{p.status}</Badge></td><td>
           {p.status === 'pending' && <><button onClick={() => act('/properties/' + p._id, 'PATCH', { approve: true, updatedAt: p.updatedAt })}>Approve</button> <button onClick={() => { const reason = prompt('Why is this listing not approved? The owner will see this.'); if (reason !== null) act('/properties/' + p._id, 'PATCH', { approve: false, reason, updatedAt: p.updatedAt }); }}>Reject</button> </>}
