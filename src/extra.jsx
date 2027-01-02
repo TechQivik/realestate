@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-export function Place({ name, required, initial = '' }) {
+import { MapPin } from 'lucide-react';
+export function Place({ name, required, initial = '', placeholder = 'Search Tamil Nadu locality or full address' }) {
   const [text, setText] = useState(initial), [hits, setHits] = useState([]);
   const root = useRef(null), timer = useRef(null);
   useEffect(() => {
@@ -20,8 +21,8 @@ export function Place({ name, required, initial = '' }) {
     }, 400);
   }
   const address = p => [...new Set([p.name, p.street, p.city, p.county, p.state, p.postcode, p.country].filter(Boolean).map(s => String(s).trim()).filter(Boolean))].join(', ');
-  return <label className="place" ref={root}>Locality
-    <input name={name} value={text} required={required} autoComplete="off" placeholder="Search Tamil Nadu locality or full address" onChange={e => type(e.target.value)} />
+  return <label className="place" ref={root}><span>Locality</span><MapPin size={18} />
+    <input name={name} value={text} required={required} autoComplete="off" placeholder={placeholder} onChange={e => type(e.target.value)} />
     {hits.length > 0 && <span className="hits">{hits.map((h, i) => <button type="button" key={`${h.osm_id || h.name}-${i}`} onClick={() => { setText(address(h)); setHits([]); }}>
       <b>{address(h)}</b></button>)}</span>}
   </label>;
@@ -38,10 +39,11 @@ const BANK_RATES = [
 ];
 const RERA_REGISTRIES = { Building: 'https://rera.tn.gov.in/registered-building/tn', Layout: 'https://rera.tn.gov.in/registered-layout/tn' };
 
-export function Tools({ call, user, saved, show, onLogin }) {
-  const [tab, setTab] = useState('AI search'), [out, setOut] = useState(''), [rents, setRents] = useState([]);
+export function Tools({ tab, setTab, call, user, saved, show, onLogin }) {
+  const [out, setOut] = useState(''), [rents, setRents] = useState([]);
   const [bankRates, setBankRates] = useState(BANK_RATES), [newBank, setNewBank] = useState(''), [newRate, setNewRate] = useState(''), [emiResults, setEmiResults] = useState([]), [reraResult, setReraResult] = useState(null);
   const loadRents = async () => setRents(await call('/rents') || []);
+  useEffect(() => { setOut(''); setReraResult(null); if (tab === 'Rent manager' && user) loadRents(); }, [tab]);
   async function run(e) {
     e.preventDefault();
     const v = Object.fromEntries(new FormData(e.target));
@@ -80,13 +82,13 @@ export function Tools({ call, user, saved, show, onLogin }) {
       const params = new URLSearchParams(v.area ? { area: v.area } : {});
       const properties = await call('/properties?' + params) || [];
       const fits = properties.filter(p => p.listing !== 'Rent' && p.price <= maxBudget).sort((a, b) => a.price - b.price);
-      show(fits);
+      show(fits, 'Homes that fit your budget');
       setOut(`${fits.length} approved homes fit an estimated purchase budget up to ₹${Math.floor(maxBudget)} lakh. Estimate assumes 30% of take-home income for EMI, 8.5% interest, and a 20-year loan; actual eligibility and costs vary.`);
       return;
     }
     if (tab === 'AI search' || tab === 'For you') {
       const l = tab === 'AI search' ? await call('/ai/search?q=' + encodeURIComponent(v.q)) : await call('/ai/recommend', 'POST', { saved });
-      if (l) { show(l); setOut(`${l.length} homes shown below.${tab === 'For you' && !l.length ? ' Save a home to get suggestions.' : ''}`); }
+      if (l) { show(l, tab === 'For you' ? 'Suggested for you' : 'AI search results'); setOut(`${l.length} homes shown in the list above.${tab === 'For you' && !l.length ? ' Save a home to get suggestions.' : ''}`); }
     } else if (!user) setOut('Please log in to use this tool.');
     else if (tab === 'Rent manager') { if (await call('/rents', 'POST', v)) loadRents(); }
     else {
@@ -94,10 +96,10 @@ export function Tools({ call, user, saved, show, onLogin }) {
       if (d) setOut(d.answer + (d.confidence ? ` Confidence: ${d.confidence}; ${d.comparables} comparables.` : ''));
     }
   }
-  return <section className="tools">
-    <h2>Property Intelligence &amp; Finance</h2>
+  return <section className="tools" id="services">
+    <h2>Property services</h2><p className="muted">Search by description, estimate a price, compare loans and check a RERA number.</p>
     <div className="tabs">{Object.keys(TOOLS).filter(t => t !== 'Fraud check' || user?.role === 'admin').map(t =>
-      <button key={t} className={t === tab ? '' : 'ghost'} onClick={() => { setTab(t); setOut(''); if (t === 'Rent manager' && user) loadRents(); }}>{t}</button>)}</div>
+      <button key={t} className={t === tab ? '' : 'ghost'} aria-pressed={t === tab} onClick={() => setTab(t)}>{t}</button>)}</div>
     {!user && !['AI search', 'Home Fit', 'EMI compare', 'Rental ROI', 'RERA check', 'For you'].includes(tab) ? <div className="tool-login"><p>Sign in to use {tab.toLowerCase()}.</p><button type="button" onClick={onLogin}>Log in</button></div> : <form key={tab} onSubmit={run}>
       {TOOLS[tab].map(f => f === 'area' ? <Place key={f} name={f} required={tab !== 'Home Fit'} /> : f === 'text' ? <textarea key={f} name={f} rows="3" maxLength={8000} required placeholder={LABEL[f]} /> : <input key={f} name={f} type={['bhk', 'price', 'income', 'downPayment', 'loanAmount', 'tenureYears', 'purchasePrice', 'monthlyRent', 'maintenance', 'vacancyMonths'].includes(f) ? 'number' : 'text'} min={['bhk', 'price', 'income', 'loanAmount', 'tenureYears', 'purchasePrice', 'monthlyRent'].includes(f) ? 1 : 0} max={f === 'tenureYears' ? 30 : f === 'vacancyMonths' ? 11 : undefined} step="any" required={!['Home Fit', 'Rental ROI'].includes(tab) || !['area', 'maintenance', 'vacancyMonths'].includes(f)} placeholder={LABEL[f]} />)}
       <button className="accent">{tab === 'Rent manager' ? 'Add tenant' : tab === 'EMI compare' ? 'Compare EMI' : tab === 'Rental ROI' ? 'Calculate yield' : tab === 'RERA check' ? 'Check format' : 'Go'}</button>
