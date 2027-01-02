@@ -40,6 +40,10 @@ export function PropertyForm({ listing: saved, onSave, busy }) {
       <label>Price ({listing === 'Rent' ? '₹ / month' : '₹ lakh'})<input name="price" type="number" min="1" step="any" defaultValue={saved?.price ?? ''} placeholder={listing === 'Rent' ? 'e.g. 25000' : 'e.g. 72'} required /></label>
       <label>Property type<select name="type" defaultValue={saved?.type ?? 'Flat'}>{[...new Set([...TYPES, ...(saved?.type ? [saved.type] : [])])].map(type => <option key={type}>{type}</option>)}</select></label>
       <label>Listing type<select name="listing" value={listing} onChange={event => setListing(event.target.value)}><option>Sale</option><option>Rent</option></select></label>
+      <label>Bathrooms (optional)<input name="bathrooms" type="number" min="0" max="20" step="1" defaultValue={saved?.bathrooms || ''} placeholder="e.g. 2" /></label>
+      <label>Size in sq ft (optional)<input name="areaSqft" type="number" min="0" step="any" defaultValue={saved?.areaSqft || ''} placeholder="For a plot, the land area" /></label>
+      <label>Possession (optional)<select name="possession" defaultValue={saved?.possession ?? ''}><option value="">Not stated</option><option>Ready to Move</option><option>Under Construction</option></select></label>
+      <label className="wide">Description (optional)<textarea name="description" rows="4" maxLength={2000} defaultValue={saved?.description ?? ''} placeholder="What makes this property a good choice?" /></label>
     </div>
     <section className="upload-section">
       <div><h3>Property photos <span>Up to 8</span></h3><p>JPG, PNG or WebP · maximum 8 MB each</p></div>
